@@ -67,13 +67,17 @@ test('Below Dasha: controls stacked under the dasha list, which fills the panel 
   const r = await rects(page);
   expect(r.parent).toBe('dashaPanel');
   expect(r.rowW).toBe(before.rowW);                                          // same width
-  expect(r.inner.height).toBeGreaterThanOrEqual(before.inner.height - 1);   // list not shrunk (grows if room)
+  // The list takes what the controls leave. Since the saved-location search
+  // row (2026-12-06, accepted trade-off) that is about one row less than in
+  // Chart view at this size; never more than that.
+  const rowH = await page.evaluate(() => document.querySelector('#dashaList .dr').getBoundingClientRect().height);
+  expect(r.inner.height).toBeGreaterThanOrEqual(before.inner.height - rowH - 1);
   expect(Math.abs(r.inner.top - before.inner.top)).toBeLessThanOrEqual(1);
   expect(r.bar.top).toBeGreaterThanOrEqual(r.inner.bottom - 1);              // controls below it
   expect(r.bar.bottom).toBeLessThanOrEqual(r.dasha.bottom + 1);              // panel grew to fit
   expect(Math.abs(r.chart.top - before.chart.top)).toBeLessThanOrEqual(1);
   // Stacked: one control per line, each the bar's width.
-  const tops = await page.evaluate(() => ['trNowBtn','trTime','trDate','trSlider','trUnit','trLoc']
+  const tops = await page.evaluate(() => ['trNowBtn','trTime','trDate','trSlider','trUnit','trLocSearch','trLoc']
     .map(id => document.getElementById(id).getBoundingClientRect().top));
   for (let i = 1; i < tops.length; i++) expect(tops[i]).toBeGreaterThan(tops[i - 1]);
 });
@@ -121,7 +125,11 @@ async function setupAt(page, vp) {
   await page.waitForTimeout(400); // resize handler is debounced
 }
 
-for (const vp of [{ width: 915, height: 412 }, { width: 360, height: 800 }, { width: 412, height: 915 }]) {
+// Since the saved-location search row (2026-12-06) the controls are one line
+// taller: 412x915 still fits level; 915x412 and 360x800 now fall in the
+// "too short" case (4 rows kept, panel a little past the others) -- an
+// accepted trade-off; a show/hide 🔍 for phones is the fallback if users object.
+for (const vp of [{ width: 412, height: 915 }]) {
   test(`Below Dasha on a ${vp.width}x${vp.height} phone: panel ends level with the other panels, controls level with the Rashi Data frame`, async ({ page }) => {
     await setupAt(page, vp);
     await showTransits(page);
@@ -133,12 +141,14 @@ for (const vp of [{ width: 915, height: 412 }, { width: 360, height: 800 }, { wi
   });
 }
 
-test('Below Dasha on a screen too short for controls + 4 rows: keeps 4 rows, extends only slightly', async ({ page }) => {
-  await setupAt(page, { width: 320, height: 568 });
-  await showTransits(page);
-  const m = await bottoms(page);
-  expect(m.list / m.row).toBeGreaterThanOrEqual(4);
-  expect(m.list / m.row).toBeLessThan(5.5);          // no more than needed
-  expect(m.panel).toBeGreaterThan(m.floor);           // had to extend
-  expect(m.bar.top).toBeGreaterThanOrEqual(m.inner.bottom - 1);
-});
+for (const vp of [{ width: 320, height: 568 }, { width: 915, height: 412 }, { width: 360, height: 800 }]) {
+  test(`Below Dasha on a ${vp.width}x${vp.height} screen, too short for controls + 4 rows: keeps 4 rows, extends only slightly`, async ({ page }) => {
+    await setupAt(page, vp);
+    await showTransits(page);
+    const m = await bottoms(page);
+    expect(m.list / m.row).toBeGreaterThanOrEqual(4);
+    expect(m.list / m.row).toBeLessThan(5.5);          // no more than needed
+    expect(m.panel).toBeGreaterThan(m.floor);           // had to extend
+    expect(m.bar.top).toBeGreaterThanOrEqual(m.inner.bottom - 1);
+  });
+}
