@@ -13,8 +13,12 @@ const { test, expect } = require('@playwright/test');
 //  - newUpdateTz()/transitUpdateTz() call tzNameMatchesStored() and fall back
 //    to the record's stored offset when the zone is inconsistent with it.
 //  - atlasSave() strips an inconsistent tzName before persisting.
-//  - #aName oninput clears the hidden #aTzName so a manual rename can't keep
-//    a previous location's zone.
+//  - editing latitude/longitude by hand clears the hidden #aTzName (and
+//    #aOsm), so another place's zone can't be carried over. (Until
+//    2026-12-06 this was on editing the *name*; Lookup now fills in a tidy
+//    name the user may adjust, and the zone belongs to the coordinates.)
+//  - a save without a zone looks one up from the coordinates and keeps it
+//    only if it agrees with the chosen offset.
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('jyotish_hide_welcome', '1'));
@@ -86,18 +90,38 @@ test('atlasSave() strips an IANA zone that disagrees with the chosen offset', as
   expect(stored.tzName).toBeUndefined();
 });
 
-test('editing the location name clears the carried-over hidden zone', async ({ page }) => {
+test('editing latitude/longitude clears the carried-over hidden zone; editing the name keeps it', async ({ page }) => {
   await page.goto('/');
   await page.waitForLoadState('domcontentloaded');
-
-  const tzNameAfterTyping = await page.evaluate(async () => {
+  const after = await page.evaluate(() => {
     window.openAtlasNewDialog();
+    const z = () => document.getElementById('aTzName').value;
     document.getElementById('aTzName').value = 'Asia/Kolkata';
-    const el = document.getElementById('aName');
-    el.value = 'Karachi, Pakistan';
-    el.dispatchEvent(new Event('input', { bubbles: true }));
-    return document.getElementById('aTzName').value;
+    const name = document.getElementById('aName');
+    name.value = 'Kolkata (home)';
+    name.dispatchEvent(new Event('input', { bubbles: true }));
+    const afterName = z();
+    const lon = document.getElementById('aLon');
+    lon.value = '67.0011';
+    lon.dispatchEvent(new Event('input', { bubbles: true }));
+    return { afterName, afterLon: z() };
   });
+  expect(after).toEqual({ afterName: 'Asia/Kolkata', afterLon: '' });
+});
 
-  expect(tzNameAfterTyping).toBe('');
+test('hand-entered coordinates get a zone looked up on save, only if it agrees with the offset', async ({ page }) => {
+  await page.goto('/');
+  await page.waitForLoadState('domcontentloaded');
+  const save = (name, tz) => page.evaluate(async ({ name, tz }) => {
+    window.openAtlasNewDialog();
+    document.getElementById('aName').value = name;
+    document.getElementById('aLat').value = '24.8607';
+    document.getElementById('aLon').value = name.includes('2') ? '67.0012' : '67.0011';
+    document.getElementById('aTz').value = String(tz);
+    await window.atlasSave();
+    return JSON.parse(localStorage.getItem('jyotish_atlas'))[name];
+  }, { name, tz });
+  expect((await save('Karachi custom', 5)).tzName).toBe('Asia/Karachi');
+  // +05:30 contradicts Asia/Karachi: the looked-up zone is dropped
+  expect((await save('Karachi custom 2', 5.5)).tzName).toBeUndefined();
 });

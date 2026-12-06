@@ -4,7 +4,8 @@ const { test, expect } = require('@playwright/test');
 // deleted, or charts imported before Import built the atlas, d3200fd) used to
 // open with a blank Pick Location, and Submit then saved locationName ''.
 // editChart() now re-creates the atlas entry from the chart's own lat/lon/tz
-// (same helper as Import: tz-lookup, reuse an entry within ~2 km) and
+// (same helper as Import: tz-lookup, reuse an entry only at identical
+// coordinates) and
 // selects it.
 
 const ATLAS = { Home: { lat: '47.0000', lon: '-122.0000', tz: -8 } };
@@ -48,7 +49,20 @@ test('orphaned location name is restored to the atlas and selected', async ({ pa
   await expect(page.locator('#nTz')).toHaveValue('5.5');
 });
 
-test('orphan within ~2 km of an existing entry reuses that entry', async ({ page }) => {
+test('orphan near (but not at) an existing entry gets its own entry, not the neighbour', async ({ page }) => {
+  await editByName(page, 'Near Home');
+  await expect(page.locator('#nAtlas')).toHaveValue('Old Home Name');
+  const atlas = await store(page, 'jyotish_atlas');
+  expect(Object.keys(atlas).sort()).toEqual(['Home', 'Old Home Name']);
+  expect(atlas['Old Home Name']).toMatchObject({ lat: '47.0050', lon: '-122.0050' });
+});
+
+test('orphan at identical coordinates to an existing entry reuses that entry', async ({ page }) => {
+  await page.evaluate(() => {
+    const cs = JSON.parse(localStorage.getItem('jyotish_charts'));
+    Object.assign(cs.find(c => c.id === 'c2'), { lat: '47.0000', lon: '-122.0000' });
+    localStorage.setItem('jyotish_charts', JSON.stringify(cs));
+  });
   await editByName(page, 'Near Home');
   await expect(page.locator('#nAtlas')).toHaveValue('Home');
   const atlas = await store(page, 'jyotish_atlas');

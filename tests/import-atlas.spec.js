@@ -1,8 +1,9 @@
 const { test, expect } = require('@playwright/test');
 
 // Import (Settings > Import): duplicate charts are skipped, and every imported
-// chart's locationName gets an atlas entry -- reusing a nearby existing one,
-// else a new entry with an IANA tzName from /api/v1/tz-lookup.
+// chart's locationName gets an atlas entry -- reusing an existing one only at
+// IDENTICAL coordinates (4 decimals; owner's rule 2026-12-06, replacing the
+// old ~2 km match), else a new entry with an IANA tzName from /api/v1/tz-lookup.
 
 const HOME = { Home: { lat: '47.0000', lon: '-122.0000', tz: -8, tzName: 'America/Los_Angeles' } };
 
@@ -81,17 +82,41 @@ test('new locations are added to the atlas with an IANA zone and standard offset
   expect(charts.find(c => c.name === 'Aleya').tz).toBe(-7);
 });
 
-test('a location within ~2 km of an existing atlas entry reuses it instead of adding a near-duplicate', async ({ page }) => {
+test('a location at identical coordinates to an existing entry reuses it', async ({ page }) => {
   await seed(page);
   const msg = await runImport(page, { jyotish_charts: [
-    chart('Near', '1980-01-01', { lat: '47.0100', lon: '-122.0050', locationName: 'Home Town, WA' }),
+    chart('Same', '1980-01-01', { lat: '47.00001', lon: '-122.00002', locationName: 'Home Town, WA' }),
   ] });
   expect(msg).toContain('New atlas locations: 0');
-  expect(msg).toContain('matched to existing nearby locations: 1');
+  expect(msg).toContain('matched to existing locations at the same coordinates: 1');
   const atlas = await stored(page, 'jyotish_atlas');
   expect(Object.keys(atlas)).toEqual(['Home']);
   const charts = await stored(page, 'jyotish_charts');
   expect(charts[0].locationName).toBe('Home');
+});
+
+test('a location a few metres from an existing entry gets its own entry (no nearby matching)', async ({ page }) => {
+  await seed(page);
+  const msg = await runImport(page, { jyotish_charts: [
+    chart('Near', '1980-01-01', { lat: '47.0000', lon: '-122.0001', locationName: 'Home Town, WA' }),
+  ] });
+  expect(msg).toContain('New atlas locations: 1');
+  const atlas = await stored(page, 'jyotish_atlas');
+  expect(atlas['Home Town, WA']).toMatchObject({ lat: '47.0000', lon: '-122.0001' });
+  const charts = await stored(page, 'jyotish_charts');
+  expect(charts[0].locationName).toBe('Home Town, WA');
+});
+
+test('the same name a few metres away is suffixed with its own coordinates, not merged', async ({ page }) => {
+  await seed(page);
+  await runImport(page, { jyotish_charts: [
+    chart('Near', '1980-01-01', { lat: '47.0000', lon: '-122.0001', locationName: 'Home' }),
+  ] });
+  const atlas = await stored(page, 'jyotish_atlas');
+  expect(atlas.Home.lon).toBe('-122.0000');
+  expect(atlas['Home (47.0000, -122.0001)']).toMatchObject({ lat: '47.0000', lon: '-122.0001' });
+  const charts = await stored(page, 'jyotish_charts');
+  expect(charts[0].locationName).toBe('Home (47.0000, -122.0001)');
 });
 
 test('same place name far away gets its own coordinate-suffixed entry, not an overwrite', async ({ page }) => {
@@ -101,9 +126,9 @@ test('same place name far away gets its own coordinate-suffixed entry, not an ov
   ] });
   const atlas = await stored(page, 'jyotish_atlas');
   expect(atlas.Hartford.lat).toBe('41.7637');
-  expect(atlas['Hartford (43.32, -88.38)']).toMatchObject({ lat: '43.3167', lon: '-88.3833', tzName: 'America/Chicago' });
+  expect(atlas['Hartford (43.3167, -88.3833)']).toMatchObject({ lat: '43.3167', lon: '-88.3833', tzName: 'America/Chicago' });
   const charts = await stored(page, 'jyotish_charts');
-  expect(charts[0].locationName).toBe('Hartford (43.32, -88.38)');
+  expect(charts[0].locationName).toBe('Hartford (43.3167, -88.3833)');
 });
 
 test('charts without a location name are imported but reported, not added to the atlas', async ({ page }) => {
