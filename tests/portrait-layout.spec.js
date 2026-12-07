@@ -82,8 +82,7 @@ for (const vp of PORTRAIT) {
   test(`${vp.name}: transit bar fits the viewport`, async ({ page }) => {
     await page.setViewportSize({ width: vp.width, height: vp.height });
     await loadChart(page);
-    await page.locator('#viewDropdown .tb-btn').first().click();
-    await page.locator('#viewMenu button:text-is("Transits")').click();
+    await page.locator('#viewSwitch button:text-is("Transits")').click();
     await expect(page.locator('#transitBar')).toBeVisible();
     for (const id of ['trNowBtn', 'trTime', 'trDate', 'trSlider', 'trUnit', 'trLoc']) {
       const b = await page.locator('#' + id).boundingBox();

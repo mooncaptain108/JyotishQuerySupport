@@ -27,9 +27,10 @@ async function loadChart(page) {
   await page.waitForSelector('#rashiTable tr', { state: 'attached' });
 }
 
+// Toolbar view switch (Chart | Transits | Both) -- replaced the View menu.
 async function selectView(page, label) {
-  await page.locator('#viewDropdown .tb-btn').first().click();
-  await page.locator(`#viewMenu button:text-is("${label}")`).click();
+  if (label === 'Chart & Transits') label = 'Both';
+  await page.locator(`#viewSwitch button:text-is("${label}")`).click();
 }
 
 // Switches to the Transits view and waits for the seeding fetch to land, then
@@ -64,10 +65,9 @@ test('old toolbar transit controls are gone', async ({ page }) => {
   }
 });
 
-test('View menu no longer has Transits Control', async ({ page }) => {
+test('view switch offers exactly Chart / Transits / Both', async ({ page }) => {
   await loadChart(page);
-  await page.locator('#viewDropdown .tb-btn').first().click();
-  await expect(page.locator('#viewMenu button')).toHaveText(['Chart', 'Transits', 'Chart & Transits', 'Ephemeris Report']);
+  await expect(page.locator('#viewSwitch button')).toHaveText(['Chart', 'Transits', 'Both']);
 });
 
 // ◀ ▶ sit between the slider's right end and the unit list, and step the

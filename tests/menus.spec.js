@@ -10,15 +10,15 @@ test.beforeEach(async ({ page }) => {
     localStorage.setItem('jyotish_atlas', JSON.stringify({ Home: { lat: '47.0', lon: '-122.0', tz: -8 } }));
   });
   await page.goto('/');
-  await page.evaluate((d) => window.renderChart(d), paulFixture); // shows the View menu
+  await page.evaluate((d) => window.renderChart(d), paulFixture); // shows the view switch
 });
 
 const open = page => page.locator('.tb-menu.open').evaluateAll(ms => ms.map(m => m.id));
 const btn = (page, id) => page.locator(`#${id} > .tb-btn`);
 
 test('opening a second menu closes the first', async ({ page }) => {
-  await btn(page, 'viewDropdown').click();
-  expect(await open(page)).toEqual(['viewMenu']);
+  await btn(page, 'toolsDropdown').click();
+  expect(await open(page)).toEqual(['toolsMenu']);
   await btn(page, 'chartsDropdown').click();
   expect(await open(page)).toEqual(['chartsMenu']);
   await btn(page, 'atlasDropdown').click();
@@ -28,8 +28,8 @@ test('opening a second menu closes the first', async ({ page }) => {
 });
 
 test('clicking the same menu button again closes it', async ({ page }) => {
-  await btn(page, 'viewDropdown').click();
-  await btn(page, 'viewDropdown').click();
+  await btn(page, 'toolsDropdown').click();
+  await btn(page, 'toolsDropdown').click();
   expect(await open(page)).toEqual([]);
 });
 

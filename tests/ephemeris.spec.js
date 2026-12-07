@@ -30,8 +30,8 @@ async function loadChartWithFixedTransit(page) {
 }
 
 async function openEphemerisDialog(page) {
-  await page.locator('#viewDropdown .tb-btn').first().click();
-  await page.locator('#viewMenu button:has-text("Ephemeris Report")').click();
+  await page.locator('#toolsBtn').click();
+  await page.locator('#toolsMenu button:has-text("Ephemeris Report")').click();
   await expect(page.locator('#dlgEphemeris')).toBeVisible();
 }
 

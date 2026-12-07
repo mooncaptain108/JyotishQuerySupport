@@ -185,7 +185,7 @@ test('panel labels bold bolds the birth details above the chart and the other pa
 });
 
 test('menu labels bold makes toolbar buttons bold white', async ({ page }) => {
-  const st = () => page.evaluate(() => { const cs = getComputedStyle(document.getElementById('viewDropdown').querySelector('.tb-btn')); return [cs.fontWeight, cs.color]; });
+  const st = () => page.evaluate(() => { const cs = getComputedStyle(document.getElementById('toolsBtn')); return [cs.fontWeight, cs.color]; });
   const before = await st();
   await page.evaluate(() => document.body.classList.add('tw-menu-bold'));
   expect(await st()).toEqual(['600', 'rgb(255, 255, 255)']);
