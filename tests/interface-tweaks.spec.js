@@ -33,7 +33,7 @@ test('button in Settings opens the popover with grouped options', async ({ page 
     ['Planets', ['Su Mo', 'Bold', 'White']],
     ['Signs', ['Ar 1', 'Bold', 'White']],
     ['Menus & panels', ['Menu labels bold', 'Panel labels white', 'Panel labels bold', 'Dasha Periods dates white, planets bold', 'Dasha Periods slash white', 'Rashi Data text white (degrees, signs, Nakshatra, Sunrise)', 'Transit View text: remove all spaces', 'Transit Control compressed view (mobile)']],
-    ['Dialogs', ['Analysis bold', 'Analysis text plain', 'Analysis tab labels green (mobile, dark theme)']],
+    ['Dialogs', ['Analysis bold', 'Analysis text plain', 'Analysis for Chart & Transits - Green Section headers']],
     ['Chart lines', ['Chart lines white', 'Chart lines bold']],
   ]);
   // moved out of the Settings panel itself
