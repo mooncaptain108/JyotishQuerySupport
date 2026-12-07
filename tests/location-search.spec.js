@@ -98,6 +98,15 @@ async function transitView(page, extra) {
   await expect(page.locator('#transitBar')).toBeVisible();
 }
 
+// Waits for the transit response to one specific request (by its body), so a
+// slower response to an earlier request can't satisfy the wait -- that race
+// made this test flake about one full-suite run in three.
+const transitDone = (page, pred) => page.waitForResponse(r => {
+  if (!r.url().includes('/api/v1/chart/transit')) return false;
+  try { return pred(JSON.parse(r.request().postData() || '{}')); } catch { return false; }
+});
+const atLat = lat => b => Math.abs(b.latitude - lat) < 0.001;
+
 test.describe('transit bar', () => {
   test('search above the list; single match moves the transit there; filter survives a step', async ({ page }) => {
     await transitView(page);
@@ -114,23 +123,24 @@ test.describe('transit bar', () => {
     await expect(page.locator('#tAtlas')).toHaveValue('Kolkata, India');
 
     // Pick one from the narrowed list: transit re-fetched for that place.
-    let req = page.waitForRequest(r => r.url().includes('/api/v1/chart/transit'));
+    let done = transitDone(page, atLat(41.1579));
     await page.selectOption('#trLoc', 'Porto, Portugal');
-    expect(JSON.parse((await req).postData()).latitude).toBeCloseTo(41.1579, 3);
+    await done;
     await expect(page.locator('#tAtlas')).toHaveValue('Porto, Portugal');
 
     // A step re-syncs the bar; the narrowed list must survive it.
-    req = page.waitForResponse(r => r.url().includes('/api/v1/chart/transit'));
+    const before = await page.locator('#trDate').inputValue();
+    done = transitDone(page, b => atLat(41.1579)(b) && b.date !== before);
     await page.locator('#trNextBtn').click();
-    await req;
+    await done;
     expect(await options(page, '#trLoc')).toHaveLength(4);
     await expect(page.locator('#trLoc')).toHaveValue('Porto, Portugal');
 
     // Single match: picked and loaded at once.
-    req = page.waitForRequest(r => r.url().includes('/api/v1/chart/transit'));
+    done = transitDone(page, atLat(24.8607));
     await page.fill('#trLocSearch', 'karachi');
     await page.locator('#transitBar button:text-is("Search")').click();
-    expect(JSON.parse((await req).postData()).latitude).toBeCloseTo(24.8607, 3);
+    await done;
     await expect(page.locator('#trLoc')).toHaveValue('Karachi, Pakistan');
 
     await page.locator('#trLocSearchClear').click();
