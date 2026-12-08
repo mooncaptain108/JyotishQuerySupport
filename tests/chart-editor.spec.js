@@ -71,8 +71,7 @@ test('Editor needs a chart; opens in place with Edit watermark, Chart view only'
   await expect(page.locator('#trEditSave')).toBeVisible();
   await expect(page.locator('#trEditSave')).toBeDisabled();
   await expect(page.locator('#trEditClose')).toHaveText('Close');
-  await expect(page.locator('#trDate')).toHaveValue('1982-01-15');
-  await expect(page.locator('#trTime')).toHaveValue('06:21:00');
+  await expect(page.locator('#trMoment')).toHaveText('1982-01-15  06:21:00');
   await expect(page.locator('#trLoc')).toHaveValue('Seattle, WA, USA');
   await expect(page.locator('#viewSwitch button').first()).toBeDisabled();
   await expect(page.locator('#divChartTransitOpt')).toBeDisabled();
@@ -82,7 +81,7 @@ test('stepping re-draws the chart; Save overwrites the saved chart', async ({ pa
   await boot(page);
   await openSaved(page);
   await openEditor(page);
-  await page.selectOption('#trUnit', 'minute');
+  await page.click('#trUnitSw button[data-unit="minute"]');
   const body = await nextChartBody(page, () => page.locator('#trNextBtn').click());
   expect(body).toMatchObject({ date: '1982-01-15', time: '06:22:00', timezone_offset: -8 });
   await expect(page.locator('#trEditDirty')).toBeVisible();
@@ -101,7 +100,7 @@ test('Save as keeps the original and carries on editing the copy', async ({ page
   dialogs(page, ['Test Person rectified']);
   await openSaved(page);
   await openEditor(page);
-  await page.selectOption('#trUnit', 'second');
+  await page.click('#trUnitSw button[data-unit="second"]');
   await nextChartBody(page, () => page.locator('#trPrevBtn').click());
   await page.locator('#trEditSaveAs').click();
   await expect(page.locator('#trEditTitle')).toHaveText('Editing: Test Person rectified');
@@ -140,7 +139,7 @@ test('date change follows the location\'s DST; location change moves the chart',
   await boot(page);
   await openSaved(page);
   await openEditor(page);
-  await page.selectOption('#trUnit', 'month');
+  await page.click('#trUnitSw button[data-unit="month"]');
   let body;
   for (let i = 0; i < 6; i++) body = await nextChartBody(page, () => page.locator('#trNextBtn').click());
   expect(body).toMatchObject({ date: '1982-07-15', timezone_offset: -7 });   // PDT
@@ -199,8 +198,8 @@ test('editing a Muhurta search result: Save as only; Cancel returns to the resul
   await expect(page.locator('#trEditTitle')).toHaveText('Building Muhurta');
   await expect(page.locator('#trEditSave')).toBeHidden();
   await expect(page.locator('#mNavLabel')).toBeHidden();
-  await expect(page.locator('#trTime')).toHaveValue('09:15:00');
-  await page.selectOption('#trUnit', 'minute');
+  await expect(page.locator('#trMoment')).toContainText('09:15:00');
+  await page.click('#trUnitSw button[data-unit="minute"]');
   await nextChartBody(page, () => page.locator('#trNextBtn').click());
   await page.locator('#trEditClose').click();                     // Cancel (confirm accepted)
   await expect(page.locator('#transitBar')).not.toHaveClass(/tr-editing/);

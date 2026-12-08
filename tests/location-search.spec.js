@@ -129,7 +129,7 @@ test.describe('transit bar', () => {
     await expect(page.locator('#tAtlas')).toHaveValue('Porto, Portugal');
 
     // A step re-syncs the bar; the narrowed list must survive it.
-    const before = await page.locator('#trDate').inputValue();
+    const before = await page.locator('#tDate').inputValue();
     done = transitDone(page, b => atLat(41.1579)(b) && b.date !== before);
     await page.locator('#trNextBtn').click();
     await done;
@@ -149,12 +149,12 @@ test.describe('transit bar', () => {
   });
 });
 
-test.describe('phone, controls under Dasha, compressed view', () => {
+test.describe('phone, controls under Dasha', () => {
   const { defaultBrowserType, ...pixel } = devices['Pixel 7'];
   test.use({ ...pixel, viewport: { width: 915, height: 412 } });
 
   test('field and both buttons stay on one row inside the bar', async ({ page }) => {
-    await transitView(page, { jyotish_transit_bar_pos: 'dasha', jyotish_tw_tr_dt_compact: '1' });
+    await transitView(page, { jyotish_transit_bar_pos: 'dasha' });
     await page.fill('#trLocSearch', 'port');
     await page.press('#trLocSearch', 'Enter');
     await expect(page.locator('#trLocSearchClear')).toBeVisible();

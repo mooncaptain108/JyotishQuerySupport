@@ -84,7 +84,7 @@ for (const vp of PORTRAIT) {
     await loadChart(page);
     await page.locator('#viewSwitch button:text-is("Transits")').click();
     await expect(page.locator('#transitBar')).toBeVisible();
-    for (const id of ['trNowBtn', 'trTime', 'trDate', 'trSlider', 'trUnit', 'trLoc']) {
+    for (const id of ['trNowBtn', 'trMoment', 'trUnitSw', 'trSlider', 'trNextBtn', 'trLoc']) {
       const b = await page.locator('#' + id).boundingBox();
       expect(b, id).not.toBeNull();
       expect(b.x + b.width, id).toBeLessThanOrEqual(vp.width + 1);

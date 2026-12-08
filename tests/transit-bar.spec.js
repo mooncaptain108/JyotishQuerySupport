@@ -1,9 +1,12 @@
 const { test, expect } = require('@playwright/test');
 const paulFixture = require('./fixtures/paul.json');
 
-// #transitBar: the Now / time / date / scrub slider / unit / location controls
-// that sit above the main chart whenever a transit is on screen (they used to
-// live in the toolbar as #tbDate/#tbTime/#transitNowBtn -- server bf2f138).
+// #transitBar: the Now / moment readout / unit switch / scrub slider /
+// location controls that sit below the main chart whenever a transit is on
+// screen (they used to live in the toolbar as #tbDate/#tbTime/#transitNowBtn
+// -- server bf2f138). Since 2026-12-08 there are no Time/Date inputs: the
+// moment is shown read-only (#trMoment) and the Unit dropdown is an
+// all-in-view switch (#trUnitSw).
 
 const ATLAS = {
   'New Delhi, India': { lat: '28.6000', lon: '77.2000', tz: 5.5 },
@@ -70,19 +73,18 @@ test('view switch offers exactly Chart / Transits / Both', async ({ page }) => {
   await expect(page.locator('#viewSwitch button')).toHaveText(['Chart', 'Transits', 'Both']);
 });
 
-// ◀ ▶ sit between the slider's right end and the unit list, and step the
-// transit by one unit each press (same date math as the slider).
-test('arrows sit between the slider and the unit list', async ({ page }) => {
+// The unit switch comes before the slider; ◀ ▶ follow the slider's right
+// end on its line, finger-sized, and step the transit one unit per press.
+test('unit switch, slider and arrows sit in that order', async ({ page }) => {
   await loadChart(page);
   await openTransitsAt(page);
   const box = id => page.locator('#' + id).boundingBox();
-  const [sl, prev, next, unit] = await Promise.all(['trSlider', 'trPrevBtn', 'trNextBtn', 'trUnit'].map(box));
+  const [sw, sl, prev, next] = await Promise.all(['trUnitSw', 'trSlider', 'trPrevBtn', 'trNextBtn'].map(box));
+  expect(sw.y < sl.y - 1 || sw.x + sw.width <= sl.x + 1).toBe(true);   // above it, or left of it on its line
   expect(prev.x).toBeGreaterThanOrEqual(sl.x + sl.width);
   expect(next.x).toBeGreaterThan(prev.x + prev.width - 1);
-  expect(unit.x).toBeGreaterThanOrEqual(next.x + next.width);
-  // same line, finger-sized
   for (const b of [prev, next]) {
-    expect(Math.abs((b.y + b.height / 2) - (unit.y + unit.height / 2))).toBeLessThan(4);
+    expect(Math.abs((b.y + b.height / 2) - (sl.y + sl.height / 2))).toBeLessThan(6);
     expect(b.width).toBeGreaterThanOrEqual(36);
   }
 });
@@ -93,18 +95,18 @@ test('arrows step the transit one unit and refetch', async ({ page }) => {
   const fetched = page.waitForResponse(r => r.url().includes('/api/v1/chart/transit'));
   await page.click('#trNextBtn');
   await fetched;
-  await expect(page.locator('#trDate')).toHaveValue('2026-02-01');
+  await expect(page.locator('#trMoment')).toContainText('2026-02-01');
   await page.click('#trPrevBtn');
   await page.click('#trPrevBtn');
-  await expect(page.locator('#trDate')).toHaveValue('2026-01-30');
+  await expect(page.locator('#trMoment')).toContainText('2026-01-30');
   await expect(page.locator('#tDate')).toHaveValue('2026-01-30');      // canonical field follows
-  await page.selectOption('#trUnit', 'month');
+  await page.click('#trUnitSw button[data-unit="month"]');
   await page.click('#trNextBtn');
-  await expect(page.locator('#trDate')).toHaveValue('2026-02-28');      // clamped like the slider
-  await page.selectOption('#trUnit', 'hour');
+  await expect(page.locator('#trMoment')).toContainText('2026-02-28');      // clamped like the slider
+  await page.click('#trUnitSw button[data-unit="hour"]');
   await page.click('#trPrevBtn');
-  await expect(page.locator('#trDate')).toHaveValue('2026-02-28');
-  await expect(page.locator('#trTime')).toHaveValue('11:00:00');
+  await expect(page.locator('#trMoment')).toContainText('2026-02-28');
+  await expect(page.locator('#trMoment')).toContainText('11:00:00');
   await expect(page.locator('#transitBar svg, #chart')).not.toHaveCount(0);
 });
 
@@ -116,6 +118,32 @@ test('stacked under Dasha Periods, the arrows share one line', async ({ page }) 
   const prev = await page.locator('#trPrevBtn').boundingBox(), next = await page.locator('#trNextBtn').boundingBox();
   expect(Math.abs(prev.y - next.y)).toBeLessThan(2);
   expect(next.x).toBeGreaterThan(prev.x);
+});
+
+test('stacked under Dasha Periods, the units take two rows of three inside the bar, above the slider', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('jyotish_transit_bar_pos', 'dasha'));
+  await loadChart(page);
+  await openTransitsAt(page);
+  await expect(page.locator('#transitBar')).toHaveClass(/tr-stacked/);
+  const r = await page.evaluate(() => {
+    const b = el => el.getBoundingClientRect();
+    const bar = b(document.getElementById('transitBar'));
+    const btns = [...document.querySelectorAll('#trUnitSw button')].map(b);
+    return { tops: [...new Set(btns.map(x => Math.round(x.top)))].length,
+             within: btns.every(x => x.left >= bar.left - 0.5 && x.right <= bar.right + 0.5),
+             swBottom: b(document.getElementById('trUnitSw')).bottom,
+             slTop: b(document.getElementById('trSlider')).top };
+  });
+  expect(r.tops).toBe(2);
+  expect(r.within).toBe(true);
+  expect(r.swBottom).toBeLessThanOrEqual(r.slTop + 1);
+});
+
+test('the retired compressed-view tweak setting is cleared on load', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('jyotish_tw_tr_dt_compact', '1'));
+  await loadChart(page);
+  expect(await page.evaluate(() => localStorage.getItem('jyotish_tw_tr_dt_compact'))).toBeNull();
+  await expect(page.locator('#chkTwTrDtCompact')).toHaveCount(0);
 });
 
 test('a failed transit fetch shows its error in the bar', async ({ page }) => {
@@ -153,25 +181,22 @@ test('bar also shows when the Divisional panel is set to Transit', async ({ page
   await expect(page.locator('#transitBar')).toBeVisible();
 });
 
-test('bar fields mirror Transits Control, and editing them pushes back + refetches', async ({ page }) => {
+test('bar has no Time/Date inputs; its readout mirrors Transits Control', async ({ page }) => {
   await loadChart(page);
   await openTransitsAt(page, '2026-03-10', '08:15:00');
-  await expect(page.locator('#trDate')).toHaveValue('2026-03-10');
-  await expect(page.locator('#trTime')).toHaveValue('08:15:00');
+  await expect(page.locator('#transitBar input[type="date"], #transitBar input[type="time"]')).toHaveCount(0);
+  await expect(page.locator('#trMoment')).toHaveText('2026-03-10  08:15:00');
 
+  // An exact moment typed in the Transits Control dialog shows in the bar.
   const req = page.waitForRequest(r => r.url().includes('/api/v1/chart/transit') &&
     r.postDataJSON().date === '2026-04-01');
-  await page.fill('#trDate', '2026-04-01');
-  await page.locator('#trDate').dispatchEvent('change');
+  await page.evaluate(() => {
+    const d = document.getElementById('tDate');
+    d.value = '2026-04-01';
+    d.dispatchEvent(new Event('change', { bubbles: true }));
+  });
   await req;
-  await expect(page.locator('#tDate')).toHaveValue('2026-04-01');
-
-  const req2 = page.waitForRequest(r => r.url().includes('/api/v1/chart/transit') &&
-    r.postDataJSON().time === '21:30:00');
-  await page.fill('#trTime', '21:30:00');
-  await page.locator('#trTime').dispatchEvent('change');
-  await req2;
-  await expect(page.locator('#tTime')).toHaveValue('21:30:00');
+  await expect(page.locator('#trMoment')).toHaveText('2026-04-01  08:15:00');
 });
 
 test('Now button jumps the transit to the current date', async ({ page }) => {
@@ -183,13 +208,13 @@ test('Now button jumps the transit to the current date', async ({ page }) => {
     return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
   });
   await expect(page.locator('#tDate')).toHaveValue(today);
-  await expect(page.locator('#trDate')).toHaveValue(today);
+  await expect(page.locator('#trMoment')).toContainText(today);
 });
 
 test('slider moves by the selected unit and springs back to centre on release', async ({ page }) => {
   await loadChart(page);
   await openTransitsAt(page, '2026-01-31', '12:00:00');
-  await expect(page.locator('#trUnit')).toHaveValue('day');
+  await expect(page.locator('#trUnitSw button.on')).toHaveAttribute('data-unit', 'day');
 
   // Mid-drag: moves relative to the base captured at drag start, and is
   // reversible within the same gesture (re-derived, not accumulated).
@@ -197,7 +222,7 @@ test('slider moves by the selected unit and springs back to centre on release', 
   await expect(page.locator('#tDate')).toHaveValue('2026-02-03');
   await scrub(page, -2, { release: false });
   await expect(page.locator('#tDate')).toHaveValue('2026-01-29');
-  await expect(page.locator('#trDate')).toHaveValue('2026-01-29');
+  await expect(page.locator('#trMoment')).toContainText('2026-01-29');
 
   // Release: thumb re-centres, landed-on moment becomes the new base.
   const fetched = page.waitForRequest(r => r.url().includes('/api/v1/chart/transit') &&
@@ -214,12 +239,12 @@ test('slider month/year units clamp day-of-month like the steppers', async ({ pa
   await loadChart(page);
   await openTransitsAt(page, '2026-01-31', '12:00:00');
 
-  await page.selectOption('#trUnit', 'month');
+  await page.click('#trUnitSw button[data-unit="month"]');
   await scrub(page, 1);
   await expect(page.locator('#tDate')).toHaveValue('2026-02-28');
 
   await page.evaluate(() => { document.getElementById('tDate').value = '2024-02-29'; });
-  await page.selectOption('#trUnit', 'year');
+  await page.click('#trUnitSw button[data-unit="year"]');
   await scrub(page, 1);
   await expect(page.locator('#tDate')).toHaveValue('2025-02-28');
 });
@@ -289,16 +314,23 @@ for (const vp of [{ width: 1600, height: 900 }, { width: 1024, height: 1366 }]) 
   });
 }
 
-test('slider unit list includes minute and hour', async ({ page }) => {
+test('unit switch shows every unit, Day highlighted, one at a time', async ({ page }) => {
   await loadChart(page);
-  expect(await page.locator('#trUnit option').evaluateAll(os => os.map(o => o.value)))
+  await openTransitsAt(page);
+  await expect(page.locator('#trUnitSw button')).toHaveText(['Sec', 'Min', 'Hour', 'Day', 'Month', 'Year']);
+  expect(await page.locator('#trUnitSw button').evaluateAll(bs => bs.map(b => b.dataset.unit)))
     .toEqual(['second', 'minute', 'hour', 'day', 'month', 'year']);
+  for (const b of await page.locator('#trUnitSw button').all()) await expect(b).toBeVisible();
+  await expect(page.locator('#trUnitSw button.on')).toHaveText('Day');
+  await page.click('#trUnitSw button[data-unit="hour"]');
+  await expect(page.locator('#trUnitSw button.on')).toHaveCount(1);
+  await expect(page.locator('#trUnitSw button.on')).toHaveText('Hour');
 });
 
 test('hour and minute steps roll over midnight into the next/previous day', async ({ page }) => {
   await loadChart(page);
   await openTransitsAt(page, '2026-12-31', '23:30:00');
-  await page.selectOption('#trUnit', 'hour');
+  await page.click('#trUnitSw button[data-unit="hour"]');
   await scrub(page, 2);
   await expect(page.locator('#tDate')).toHaveValue('2027-01-01');
   await expect(page.locator('#tTime')).toHaveValue('01:30:00');
@@ -307,7 +339,7 @@ test('hour and minute steps roll over midnight into the next/previous day', asyn
   await expect(page.locator('#tTime')).toHaveValue('23:30:00');
   // Slider range is -10..10 steps.
   await page.evaluate(() => { document.getElementById('tTime').value = '23:55:00'; });
-  await page.selectOption('#trUnit', 'minute');
+  await page.click('#trUnitSw button[data-unit="minute"]');
   await scrub(page, 10);
   await expect(page.locator('#tDate')).toHaveValue('2027-01-01');
   await expect(page.locator('#tTime')).toHaveValue('00:05:00');
@@ -318,7 +350,7 @@ test.describe('device in a DST time zone', () => {
   test('stepping is plain wall-clock math, unaffected by the device clock skipping 02:00', async ({ page }) => {
     await loadChart(page);
     await openTransitsAt(page, '2026-03-08', '01:30:00'); // LA springs forward 02:00 -> 03:00 this night
-    await page.selectOption('#trUnit', 'hour');
+    await page.click('#trUnitSw button[data-unit="hour"]');
     await scrub(page, 1);
     await expect(page.locator('#tTime')).toHaveValue('02:30:00');
     await expect(page.locator('#tDate')).toHaveValue('2026-03-08');

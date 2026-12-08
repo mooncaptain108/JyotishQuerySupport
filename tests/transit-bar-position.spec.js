@@ -77,7 +77,7 @@ test('Below Dasha: controls stacked under the dasha list, which fills the panel 
   expect(r.bar.bottom).toBeLessThanOrEqual(r.dasha.bottom + 1);              // panel grew to fit
   expect(Math.abs(r.chart.top - before.chart.top)).toBeLessThanOrEqual(1);
   // Stacked: one control per line, each the bar's width.
-  const tops = await page.evaluate(() => ['trNowBtn','trTime','trDate','trSlider','trUnit','trLocSearch','trLoc']
+  const tops = await page.evaluate(() => ['trNowBtn','trMoment','trUnitSw','trSlider','trPrevBtn','trLocSearch','trLoc']
     .map(id => document.getElementById(id).getBoundingClientRect().top));
   for (let i = 1; i < tops.length; i++) expect(tops[i]).toBeGreaterThan(tops[i - 1]);
 });
@@ -125,11 +125,13 @@ async function setupAt(page, vp) {
   await page.waitForTimeout(400); // resize handler is debounced
 }
 
-// Since the saved-location search row (2026-12-06) the controls are one line
-// taller: 412x915 still fits level; 915x412 and 360x800 now fall in the
-// "too short" case (4 rows kept, panel a little past the others) -- an
-// accepted trade-off; a show/hide 🔍 for phones is the fallback if users object.
-for (const vp of [{ width: 412, height: 915 }]) {
+// The saved-location search row (2026-12-06) made the controls one line
+// taller and pushed 915x412 and 360x800 into the "too short" case; replacing
+// Time + Date with the read-only moment and the unit switch (2026-12-08) made
+// them about a line shorter again, so those fit level once more. Only the
+// 320x568 screen still extends the panel (4 rows kept, panel a little past
+// the others) -- an accepted trade-off.
+for (const vp of [{ width: 412, height: 915 }, { width: 915, height: 412 }, { width: 360, height: 800 }]) {
   test(`Below Dasha on a ${vp.width}x${vp.height} phone: panel ends level with the other panels, controls level with the Rashi Data frame`, async ({ page }) => {
     await setupAt(page, vp);
     await showTransits(page);
@@ -141,7 +143,7 @@ for (const vp of [{ width: 412, height: 915 }]) {
   });
 }
 
-for (const vp of [{ width: 320, height: 568 }, { width: 915, height: 412 }, { width: 360, height: 800 }]) {
+for (const vp of [{ width: 320, height: 568 }]) {
   test(`Below Dasha on a ${vp.width}x${vp.height} screen, too short for controls + 4 rows: keeps 4 rows, extends only slightly`, async ({ page }) => {
     await setupAt(page, vp);
     await showTransits(page);
