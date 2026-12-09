@@ -1,7 +1,8 @@
 const { test, expect } = require('@playwright/test');
 
-// Settings > Transit Control Position: above the chart (inside the chart
-// panel), below it (default), or stacked at the bottom of Dasha Periods.
+// Interface Tweaks > Transit Control Position (moved there from the Settings
+// panel 2026-12-09): above the chart (inside the chart panel), below it
+// (default), or stacked at the bottom of Dasha Periods.
 
 const ATLAS = { Seattle: { lat: '47.6062', lon: '-122.3321', tz: -8, tzName: 'America/Los_Angeles' } };
 const CHART = { id: 'c1', name: 'Test Person', date: '1982-11-02', time: '06:21:00', lat: '47.6062', lon: '-122.3321', tz: -8, locationName: 'Seattle' };
@@ -34,13 +35,21 @@ async function showTransits(page) {
   await expect(page.locator('#transitBar')).toBeVisible();
 }
 
-test('defaults to Below Transit Chart; Settings shows the three options', async ({ page }) => {
-  await setup(page);
+async function openTweaksDlg(page) {
   await page.locator('#gearBtn').click();
+  await page.locator('#settingsPanel button:has-text("Interface Tweaks")').click();
+  await expect(page.locator('#dlgTweaks')).toBeVisible();
+}
+
+test('defaults to Below Transit Chart; Interface Tweaks shows the three options', async ({ page }) => {
+  await setup(page);
+  await expect(page.locator('#settingsPanel #selTransitBarPos')).toHaveCount(0);
+  await openTweaksDlg(page);
+  await expect(page.locator('#dlgTweaks #selTransitBarPos')).toBeVisible();
   await expect(page.locator('#selTransitBarPos')).toHaveValue('below');
   expect(await page.locator('#selTransitBarPos option').allTextContents())
     .toEqual(['Above Transit Chart', 'Below Transit Chart', 'Below Dasha Periods Chart']);
-  await page.evaluate(() => closeSettings());
+  await page.evaluate(() => { document.getElementById('dlgTweaks').close(); closeSettings(); });
   await showTransits(page);
   const r = await rects(page);
   expect(r.parent).toBe('chartArea');
@@ -85,7 +94,7 @@ test('Below Dasha: controls stacked under the dasha list, which fills the panel 
 test('changing the setting moves the bar immediately and is remembered', async ({ page }) => {
   await setup(page);
   await showTransits(page);
-  await page.locator('#gearBtn').click();
+  await openTweaksDlg(page);
   await page.selectOption('#selTransitBarPos', 'dasha');
   expect((await rects(page)).parent).toBe('dashaPanel');
   await page.selectOption('#selTransitBarPos', 'above');
@@ -93,6 +102,10 @@ test('changing the setting moves the bar immediately and is remembered', async (
   expect(r.parent).toBe('chartArea');
   expect(r.bar.bottom).toBeLessThanOrEqual(r.chart.top + 1);
   expect(await page.evaluate(() => localStorage.getItem('jyotish_transit_bar_pos'))).toBe('above');
+  // Re-opening the popover shows the saved choice.
+  await page.evaluate(() => document.getElementById('dlgTweaks').close());
+  await page.evaluate(() => openTweaks());
+  await expect(page.locator('#selTransitBarPos')).toHaveValue('above');
 });
 
 test('Below Dasha falls back to below the chart when the Dasha panel is hidden', async ({ page }) => {
