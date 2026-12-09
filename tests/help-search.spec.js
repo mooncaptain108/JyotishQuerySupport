@@ -115,3 +115,16 @@ test('no matches says so', async ({ page }) => {
   await expect(page.locator('#hsStatus')).toHaveText('No matches.');
   await expect(page.locator('#hsResults .hs-hit')).toHaveCount(0);
 });
+
+test('Help > Mobile opens the home-screen page, and search finds it', async ({ page }) => {
+  await boot(page);
+  await page.locator('#helpDropdown > .tb-btn').click();
+  await page.locator('#helpMenu button:text-is("Mobile")').click();
+  await expect(page.locator('#dlgHelpMobile')).toBeVisible();
+  await expect(page.locator('#helpMobileContent')).toContainText('Add to Home Screen');
+  await expect(page.locator('#helpMobileContent')).toContainText('Install app');
+  await page.evaluate(() => document.getElementById('dlgHelpMobile').close());
+  await openSearch(page);
+  await search(page, 'home screen');
+  expect(await pages(page)).toContain('Mobile');
+});
