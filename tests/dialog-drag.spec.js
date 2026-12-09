@@ -58,3 +58,28 @@ test('tapping ✕ still closes the dialog', async ({ page }) => {
   await page.locator('#dlgEphemeris .dlg-close-x').click();
   await expect(page.locator('#dlgEphemeris')).not.toBeVisible();
 });
+
+// Every dialog with a title bar is draggable -- a hand-kept list used to miss
+// new ones (Search Help, Export, Import confirm, Atlas duplicate, Tidy up).
+test('every dialog with a title bar can be dragged', async ({ page }) => {
+  await page.evaluate(() => document.getElementById('dlgEphemeris').close());
+  const ids = await page.evaluate(() => [...document.querySelectorAll('dialog')]
+    .filter(d => d.querySelector('.dlg-header')).map(d => d.id));
+  expect(ids).toEqual(expect.arrayContaining(['dlgHelpSearch', 'dlgExport', 'dlgImportConfirm', 'dlgAtlasDup', 'dlgAtlasTidy']));
+  const stuck = [];
+  for (const id of ids) {
+    await page.evaluate(id => document.getElementById(id).showModal(), id);
+    const dlg = page.locator('#' + id);
+    const h = await dlg.locator('.dlg-header').boundingBox();
+    const before = await dlg.boundingBox();
+    const x = h.x + 8, y = h.y + h.height / 2;           // the bar's left end, clear of any ✕
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x + 30, y + 20, { steps: 3 });
+    await page.mouse.up();
+    const after = await dlg.boundingBox();
+    if (Math.abs(after.x - before.x - 30) > 2 || Math.abs(after.y - before.y - 20) > 2) stuck.push(id);
+    await page.evaluate(id => document.getElementById(id).close(), id);
+  }
+  expect(stuck).toEqual([]);
+});
