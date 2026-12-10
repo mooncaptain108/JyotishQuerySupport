@@ -155,7 +155,7 @@ test('Build Muhurta: now, user picks the place; Save as prefilled "Muhurta "', a
   let promptDefault = null;
   page.on('dialog', d => { if (d.type() === 'prompt') { promptDefault = d.defaultValue(); d.accept('Muhurta wedding'); } else d.accept(); });
   await menu(page, 'Build Muhurta');
-  await expect(page.locator('#dlgNewTitle')).toHaveText('Build Muhurta');
+  await expect(page.locator('#dlgNewTitle')).toHaveText('Muhurta Build');
   await expect(page.locator('#nName')).toBeHidden();
   await expect(page.locator('#newSubmitBtn')).toHaveText('Start');
   const today = await page.evaluate(() => { const d = new Date(), p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`; });

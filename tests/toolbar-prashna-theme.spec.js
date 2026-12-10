@@ -25,11 +25,11 @@ test('Charts menu holds only New Chart and Charts', async ({ page }) => {
   await expect(page.locator('#chartsMenu button')).toHaveText(['New Chart', 'Charts']);
 });
 
-test('Tools > Muhurta Build (Manual) opens the Build Muhurta start form and closes the menu', async ({ page }) => {
+test('Tools > Muhurta Build (Manual) opens the Muhurta Build start form and closes the menu', async ({ page }) => {
   await boot(page);
   await page.locator('#toolsBtn').click();
   await page.locator('#menuBuildMuhurta').click();
-  await expect(page.locator('#dlgNewTitle')).toHaveText('Build Muhurta');
+  await expect(page.locator('#dlgNewTitle')).toHaveText('Muhurta Build');
   await expect(page.locator('#toolsMenu')).not.toHaveClass(/open/);
 });
 
