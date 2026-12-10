@@ -94,3 +94,20 @@ test('phone width: toolbar stays 3 rows with a chart loaded (measured 121 px bef
   const h = await page.evaluate(() => document.querySelector('.toolbar').getBoundingClientRect().height);
   expect(h).toBeLessThanOrEqual(125);
 });
+
+// Phones lay this page out at 980 CSS px (no viewport meta, iPhone and
+// Android alike), so 980 is the width that matters. Menu labels bold makes
+// the buttons wider; the title shortens to "JQ" to keep one row.
+for (const bold of [false, true]) {
+  test(`980 px with a chart loaded: toolbar one row, Menu labels bold ${bold ? 'on (title JQ)' : 'off (full title)'}`, async ({ page }) => {
+    await page.setViewportSize({ width: 980, height: 600 });
+    await boot(page);
+    await page.evaluate((bold) => document.body.classList.toggle('tw-menu-bold', bold), bold);
+    await page.evaluate((d) => window.renderChart(d), paulFixture);
+    const title = page.locator('.toolbar .app-title');
+    await expect(title).toHaveText(bold ? 'JQ' : 'Jyotish Query', { useInnerText: true });
+    const gear = await page.locator('#gearBtn').boundingBox();
+    const help = await page.locator('#helpDropdown > .tb-btn').boundingBox();
+    expect(Math.abs((help.y + help.height / 2) - (gear.y + gear.height / 2))).toBeLessThan(4);
+  });
+}
