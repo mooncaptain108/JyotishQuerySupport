@@ -36,8 +36,10 @@ test('button in Settings opens the popover with grouped options', async ({ page 
     ['Dialogs', ['Analysis bold', 'Analysis text plain', 'Analysis for Chart & Transits - Green Section headers']],
     ['Chart lines', ['Chart lines white', 'Chart lines bold']],
     ['Transit Control Position', []],
+    ['View Switch Position', []],
   ]);
-  await expect(page.locator('#dlgTweaks .tw-group').last().locator('select#selTransitBarPos')).toHaveCount(1);
+  await expect(page.locator('#dlgTweaks .tw-group').nth(-2).locator('select#selTransitBarPos')).toHaveCount(1);
+  await expect(page.locator('#dlgTweaks .tw-group').last().locator('select#selViewSwitchPos')).toHaveCount(1);
   // moved out of the Settings panel itself
   for (const id of ['chkDegMin', 'chkDecimal', 'chkGlyphs', 'chkSignGlyphs', 'selTransitBarPos'])
     await expect(page.locator('#settingsPanel #' + id)).toHaveCount(0);

@@ -111,3 +111,25 @@ for (const bold of [false, true]) {
     expect(Math.abs((help.y + help.height / 2) - (gear.y + gear.height / 2))).toBeLessThan(4);
   });
 }
+
+// The theme switch used to redraw only the natal wheel (renderChart), so in
+// Transits or Both the chart lost its transit planets while the view switch
+// still showed Transits/Both. Now it repaints whatever view is showing.
+for (const view of ['Transits', 'Both']) {
+  test(`theme switch keeps the ${view} view on screen`, async ({ page }) => {
+    await boot(page);
+    await page.evaluate((d) => window.renderChart(d), paulFixture);
+    const transit = page.waitForResponse(r => r.url().includes('/api/v1/chart/transit'));
+    await page.locator(`#viewSwitch button:text-is("${view}")`).click();
+    await transit;
+    // Both views draw a "Transit" watermark on the wheel; the natal one doesn't.
+    const mark = page.locator('#chart text', { hasText: /^Transit$/ });
+    await expect(mark).toHaveCount(1);
+    await dr(page).click();                                    // to light
+    await expect(page.locator('body')).toHaveClass(/\blight\b/);
+    await expect(mark).toHaveCount(1);
+    await expect(page.locator('#viewSwitch .tb-btn.on')).toHaveText(view);
+    await dr(page).click();                                    // back to dark
+    await expect(mark).toHaveCount(1);
+  });
+}
