@@ -1,6 +1,6 @@
 const { test, expect } = require('@playwright/test');
 
-// Charts > Prashna (2026-12-09): a chart of this moment at Settings >
+// Prashna toolbar button (2026-12-09; was Charts > Prashna): a chart of this moment at Settings >
 // Prashna Location. The time is "now" at that place, whatever zone the
 // device is in; the chart is unsaved (Editor > Save as keeps it).
 
@@ -25,9 +25,9 @@ async function boot(page, prashnaLoc) {
   await page.goto('/');
 }
 
+// Prashna is a toolbar button (was Charts > Prashna until 2026-12-10).
 async function menuPrashna(page) {
-  await page.locator('#chartsBtn').click();
-  await page.locator('#chartsMenu button:text-is("Prashna")').click();
+  await page.locator('#prashnaBtn').click();
 }
 
 // "Now" at an IANA zone as YYYY-MM-DD and minutes since midnight.
@@ -54,7 +54,7 @@ test('Settings lists saved locations for Prashna Location and remembers the choi
 test.describe('device clock in another zone', () => {
   test.use({ timezoneId: 'America/Los_Angeles' });
 
-  test('Charts > Prashna draws now at the Prashna Location, in its own time zone', async ({ page }) => {
+  test('Prashna button draws now at the Prashna Location, in its own time zone', async ({ page }) => {
     await boot(page, 'Kolkata, India');
     const req = page.waitForRequest(isChartReq);
     await menuPrashna(page);
@@ -108,8 +108,8 @@ test('the Prashna chart can be kept with Editor > Save as', async ({ page }) => 
   await req;
   await expect(page.locator('#chart text.chart-ttl').first()).toContainText('Prashna');
   page.on('dialog', d => d.accept('Prashna question 1'));
-  await page.locator('#chartsBtn').click();
-  await page.locator('#chartsMenu button:text-is("Editor")').click();
+  await page.locator('#toolsBtn').click();
+  await page.locator('#toolsMenu button:text-is("Edit Current Chart")').click();
   await expect(page.locator('#transitBar')).toHaveClass(/tr-editing/);
   await expect(page.locator('#trEditSave')).toBeHidden();               // unsaved chart: Save as only
   await page.locator('#trEditSaveAs').click();

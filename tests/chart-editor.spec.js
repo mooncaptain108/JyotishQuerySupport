@@ -1,9 +1,9 @@
 const { test, expect } = require('@playwright/test');
 
-// Chart Editor (2026-12-07): Charts > Editor edits the chart on screen in
+// Chart Editor (2026-12-07): Tools > Edit Current Chart (was Charts > Editor) edits the chart on screen in
 // place (Chart view only) -- the transit bar drives the chart's own
 // date/time/place, everything follows live; Save / Save as / Close.
-// Charts > Build Muhurta: start form (time = now, user picks the place),
+// Tools > Muhurta Build (Manual): start form (time = now, user picks the place),
 // then the editor; Save as only, name prefilled "Muhurta ".
 
 const ATLAS = {
@@ -48,9 +48,12 @@ async function openSaved(page, id = 'c1') {
   await page.evaluate((id) => loadChart(id), id);
   await expect(page.locator('#chart text').first()).toBeVisible();
 }
+// Editor and Build Muhurta moved from Charts to Tools (2026-12-10).
+const TOOLS_LABEL = { 'Editor': 'Edit Current Chart', 'Build Muhurta': 'Muhurta Build (Manual)' };
 async function menu(page, label) {
-  await page.locator('#chartsBtn').click();
-  await page.locator(`#chartsMenu button:text-is("${label}")`).click();
+  const inTools = label in TOOLS_LABEL;
+  await page.locator(inTools ? '#toolsBtn' : '#chartsBtn').click();
+  await page.locator(`${inTools ? '#toolsMenu' : '#chartsMenu'} button:text-is("${TOOLS_LABEL[label] || label}")`).click();
 }
 async function openEditor(page) {
   const body = await nextChartBody(page, () => menu(page, 'Editor'));
@@ -61,7 +64,7 @@ const watermark = page => page.locator('#chart text.edit-watermark');
 
 test('Editor needs a chart; opens in place with Edit watermark, Chart view only', async ({ page }) => {
   await boot(page);
-  await page.locator('#chartsBtn').click();
+  await page.locator('#toolsBtn').click();
   await expect(page.locator('#menuEditor')).toBeDisabled();
   await page.mouse.click(700, 500);
   await openSaved(page);

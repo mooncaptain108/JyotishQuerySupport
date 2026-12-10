@@ -1,0 +1,96 @@
+const { test, expect } = require('@playwright/test');
+const paulFixture = require('./fixtures/paul.json');
+
+// Toolbar rework (2026-12-10, end-user request): Prashna is a toolbar button
+// beside the gear; the Lite/Dark word button became a gear-sized sun/moon
+// icon so both fit without an extra toolbar row on a phone; Editor and Build
+// Muhurta moved from Charts to Tools ("Edit Current Chart", "Muhurta Build
+// (Manual)"), leaving Charts with New Chart and Charts only.
+
+async function boot(page, { atlas = { Home: { lat: '47.0', lon: '-122.0', tz: -8 } }, light = false } = {}) {
+  await page.route('**/static/Open.md**', r => r.fulfill({ body: '# Jyotish Query\n\nWelcome.' }));
+  await page.addInitScript(({ atlas, light }) => {
+    localStorage.setItem('jyotish_hide_welcome', '1');
+    localStorage.setItem('jyotish_tests_visible', '0');
+    localStorage.setItem('jyotish_atlas', JSON.stringify(atlas));
+    localStorage.setItem('jyotish_darkreader', light ? '1' : '0');
+  }, { atlas, light });
+  await page.goto('/');
+}
+const dr = page => page.locator('#drBtn');
+
+test('Charts menu holds only New Chart and Charts', async ({ page }) => {
+  await boot(page);
+  await page.locator('#chartsBtn').click();
+  await expect(page.locator('#chartsMenu button')).toHaveText(['New Chart', 'Charts']);
+});
+
+test('Tools > Muhurta Build (Manual) opens the Build Muhurta start form and closes the menu', async ({ page }) => {
+  await boot(page);
+  await page.locator('#toolsBtn').click();
+  await page.locator('#menuBuildMuhurta').click();
+  await expect(page.locator('#dlgNewTitle')).toHaveText('Build Muhurta');
+  await expect(page.locator('#toolsMenu')).not.toHaveClass(/open/);
+});
+
+test('Tools > Edit Current Chart needs a chart', async ({ page }) => {
+  await boot(page);
+  await page.locator('#toolsBtn').click();
+  await expect(page.locator('#menuEditor')).toBeDisabled();
+  await page.mouse.click(700, 600);
+  await page.evaluate((d) => window.renderChart(d), paulFixture);
+  await page.locator('#toolsBtn').click();
+  await expect(page.locator('#menuEditor')).toBeEnabled();
+});
+
+test('Prashna toolbar button: enabled with a location; no Prashna Location set opens Settings', async ({ page }) => {
+  await boot(page);
+  const btn = page.locator('#prashnaBtn');
+  await expect(btn).toBeEnabled();
+  await expect(btn).toHaveText('Prashna');
+  page.once('dialog', d => d.accept());
+  await btn.click();
+  await expect(page.locator('#settingsPanel')).toHaveClass(/open/);
+});
+
+test('theme button is an icon, not a word; sun while dark, moon while light', async ({ page }) => {
+  await boot(page);
+  await expect(dr(page)).toHaveText('');
+  await expect(dr(page).locator('svg circle')).toHaveCount(1);              // sun
+  await expect(dr(page)).toHaveAttribute('title', 'Switch to light theme');
+  await dr(page).click();
+  await expect(page.locator('body')).toHaveClass(/\blight\b/);
+  await expect(dr(page).locator('svg circle')).toHaveCount(0);              // moon
+  await expect(dr(page)).toHaveAttribute('title', 'Switch to dark theme');
+  await expect(dr(page)).toHaveAttribute('aria-label', 'Switch to dark theme');
+  expect(await page.evaluate(() => localStorage.getItem('jyotish_darkreader'))).toBe('1');
+  await dr(page).click();
+  await expect(page.locator('body')).not.toHaveClass(/\blight\b/);
+});
+
+test('saved light theme comes back as the moon icon', async ({ page }) => {
+  await boot(page, { light: true });
+  await expect(page.locator('body')).toHaveClass(/\blight\b/);
+  await expect(dr(page)).toHaveAttribute('title', 'Switch to dark theme');
+});
+
+test('theme icon is no wider than the gear and sits beside it with Prashna', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await boot(page);
+  await page.evaluate((d) => window.renderChart(d), paulFixture);
+  const gear = await page.locator('#gearBtn').boundingBox();
+  const icon = await dr(page).boundingBox();
+  const pr = await page.locator('#prashnaBtn').boundingBox();
+  expect(icon.width).toBeLessThanOrEqual(gear.width + 0.5);
+  // Same toolbar row as the gear: vertical centres line up.
+  for (const b of [icon, pr]) expect(Math.abs((b.y + b.height / 2) - (gear.y + gear.height / 2))).toBeLessThan(4);
+});
+
+test('phone width: toolbar stays 3 rows with a chart loaded (measured 121 px before this change)', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await boot(page);
+  await page.evaluate((d) => window.renderChart(d), paulFixture);
+  await expect(page.locator('#viewSwitch')).toBeVisible();
+  const h = await page.evaluate(() => document.querySelector('.toolbar').getBoundingClientRect().height);
+  expect(h).toBeLessThanOrEqual(125);
+});

@@ -3,7 +3,8 @@ const paulFixture = require('./fixtures/paul.json');
 
 // Toolbar (2026-12-07): the View menu became an always-visible
 // Chart | Transits | Both switch, and Muhurta + Ephemeris Report moved into a
-// Tools menu (replacing the Muhurta button). Same toolbar height as before.
+// Tools menu (replacing the Muhurta button). Same toolbar height as before. 2026-12-10: Tools also holds Muhurta Build and
+// Edit Current Chart (see toolbar-prashna-theme.spec.js).
 
 async function boot(page, { atlas = { Home: { lat: '47.0', lon: '-122.0', tz: -8 } } } = {}) {
   await page.route('**/static/Open.md**', r => r.fulfill({ body: '# Jyotish Query\n\nWelcome.' }));
@@ -48,10 +49,10 @@ test('selected view stays gold with Menu labels bold on', async ({ page }) => {
   expect(await onView(page).evaluate(e => getComputedStyle(e).color)).toBe('rgb(201, 168, 76)');
 });
 
-test('Tools menu: Muhurta and Ephemeris Report; Ephemeris needs a chart', async ({ page }) => {
+test('Tools menu: Muhurta Search/Build, Edit Current Chart, Ephemeris Report; Ephemeris needs a chart', async ({ page }) => {
   await boot(page);
   await page.locator('#toolsBtn').click();
-  await expect(page.locator('#toolsMenu button')).toHaveText(['Muhurta', 'Ephemeris Report']);
+  await expect(page.locator('#toolsMenu button')).toHaveText(['Muhurta Search (Automated)', 'Muhurta Build (Manual)', 'Edit Current Chart', 'Ephemeris Report']);
   await expect(page.locator('#muhurtaBtn')).toBeEnabled();
   await expect(page.locator('#ephemerisBtn')).toBeDisabled();
   await page.mouse.click(700, 600);
@@ -75,6 +76,8 @@ test('Tools > Muhurta disabled with an empty Atlas', async ({ page }) => {
   await page.locator('#toolsBtn').click();
   await expect(page.locator('#muhurtaBtn')).toBeDisabled();
   await expect(page.locator('#muhurtaBtn')).toHaveAttribute('title', 'Add a location in the Atlas first');
+  await expect(page.locator('#menuBuildMuhurta')).toBeDisabled();
+  await expect(page.locator('#prashnaBtn')).toBeDisabled();
 });
 
 test('toolbar stays one row on a phone-width page (Tests hidden)', async ({ page }) => {
