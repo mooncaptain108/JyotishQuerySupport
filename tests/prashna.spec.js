@@ -109,7 +109,7 @@ test('the Prashna chart can be kept with Editor > Save as', async ({ page }) => 
   await expect(page.locator('#chart text.chart-ttl').first()).toContainText('Prashna');
   page.on('dialog', d => d.accept('Prashna question 1'));
   await page.locator('#toolsBtn').click();
-  await page.locator('#toolsMenu button:text-is("Edit Current Chart")').click();
+  await page.locator('#toolsMenu button:text-is("Edit Current Chart (Rectify)")').click();
   await expect(page.locator('#transitBar')).toHaveClass(/tr-editing/);
   await expect(page.locator('#trEditSave')).toBeHidden();               // unsaved chart: Save as only
   await page.locator('#trEditSaveAs').click();

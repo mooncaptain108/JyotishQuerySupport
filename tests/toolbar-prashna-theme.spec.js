@@ -4,7 +4,7 @@ const paulFixture = require('./fixtures/paul.json');
 // Toolbar rework (2026-12-10, end-user request): Prashna is a toolbar button
 // beside the gear; the Lite/Dark word button became a gear-sized sun/moon
 // icon so both fit without an extra toolbar row on a phone; Editor and Build
-// Muhurta moved from Charts to Tools ("Edit Current Chart", "Muhurta Build
+// Muhurta moved from Charts to Tools ("Edit Current Chart (Rectify)", "Muhurta Build
 // (Manual)"), leaving Charts with New Chart and Charts only.
 
 async function boot(page, { atlas = { Home: { lat: '47.0', lon: '-122.0', tz: -8 } }, light = false } = {}) {
@@ -33,7 +33,7 @@ test('Tools > Muhurta Build (Manual) opens the Muhurta Build start form and clos
   await expect(page.locator('#toolsMenu')).not.toHaveClass(/open/);
 });
 
-test('Tools > Edit Current Chart needs a chart', async ({ page }) => {
+test('Tools > Edit Current Chart (Rectify) needs a chart', async ({ page }) => {
   await boot(page);
   await page.locator('#toolsBtn').click();
   await expect(page.locator('#menuEditor')).toBeDisabled();

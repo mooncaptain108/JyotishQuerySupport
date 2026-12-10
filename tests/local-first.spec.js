@@ -95,7 +95,7 @@ test('the chart follows the slider during a drag, not only on release', async ({
 test('Chart Editor steps are worked out in the browser', async ({ page }) => {
   await boot(page);
   await page.locator('#toolsBtn').click();
-  await page.locator('#toolsMenu button:text-is("Edit Current Chart")').click();
+  await page.locator('#toolsMenu button:text-is("Edit Current Chart (Rectify)")').click();
   await expect(page.locator('#transitBar')).toHaveClass(/tr-editing/);
   await expect.poll(() => page.evaluate(() => lastData.birth_data.date)).toBe('1982-11-02');
   const server = countServer(page);

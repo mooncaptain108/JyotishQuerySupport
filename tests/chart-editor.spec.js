@@ -1,6 +1,6 @@
 const { test, expect } = require('@playwright/test');
 
-// Chart Editor (2026-12-07): Tools > Edit Current Chart (was Charts > Editor) edits the chart on screen in
+// Chart Editor (2026-12-07): Tools > Edit Current Chart (Rectify) (was Charts > Editor) edits the chart on screen in
 // place (Chart view only) -- the transit bar drives the chart's own
 // date/time/place, everything follows live; Save / Save as / Close.
 // Tools > Muhurta Build (Manual): start form (time = now, user picks the place),
@@ -49,7 +49,7 @@ async function openSaved(page, id = 'c1') {
   await expect(page.locator('#chart text').first()).toBeVisible();
 }
 // Editor and Build Muhurta moved from Charts to Tools (2026-12-10).
-const TOOLS_LABEL = { 'Editor': 'Edit Current Chart', 'Build Muhurta': 'Muhurta Build (Manual)' };
+const TOOLS_LABEL = { 'Editor': 'Edit Current Chart (Rectify)', 'Build Muhurta': 'Muhurta Build (Manual)' };
 async function menu(page, label) {
   const inTools = label in TOOLS_LABEL;
   await page.locator(inTools ? '#toolsBtn' : '#chartsBtn').click();
