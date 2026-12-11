@@ -36,7 +36,7 @@ test('button in Settings opens the popover with grouped options', async ({ page 
     ['Dialogs', ['Analysis bold', 'Analysis text plain', 'Analysis for Chart & Transits - Green Section headers']],
     ['Chart lines', ['Chart lines white', 'Chart lines bold']],
     ['Transit Control Position', []],
-    ['View Switch Position', []],
+    ['View Switch', ['Green labels']],
   ]);
   await expect(page.locator('#dlgTweaks .tw-group').nth(-2).locator('select#selTransitBarPos')).toHaveCount(1);
   await expect(page.locator('#dlgTweaks .tw-group').last().locator('select#selViewSwitchPos')).toHaveCount(1);

@@ -79,3 +79,35 @@ test('Interface Tweaks select: shows the saved choice, moves the switch both way
   await sel.selectOption('below');
   await expect(page.locator('#chartArea > #viewSwitch')).toHaveCount(1);
 });
+
+// View Switch > Green labels (2026-12-11): unselected views green, the
+// selected one keeps its gold; works in both positions, with bold menus and
+// in the light theme.
+const GREEN_DARK = 'rgb(112, 192, 112)', GREEN_LIGHT = 'rgb(32, 96, 32)';
+const colours = page => page.locator('#viewSwitch .tb-btn').evaluateAll(bs => bs.map(b => [b.textContent, b.classList.contains('on'), getComputedStyle(b).color]));
+
+for (const pos of ['menubar', 'below']) {
+  test(`Green labels (${pos}): unselected views green, selected stays gold`, async ({ page }) => {
+    await boot(page, pos);
+    await page.evaluate(() => openTweaks());
+    await page.locator('#chkTwVsGreen').check();
+    expect(await page.evaluate(() => localStorage.getItem('jyotish_tw_vs_green'))).toBe('1');
+    for (const [, on, c] of await colours(page)) {
+      if (on) expect(c).toBe('rgb(201, 168, 76)');
+      else expect(c).toBe(GREEN_DARK);
+    }
+  });
+}
+
+test('Green labels: still green with Menu labels bold, and in the light theme', async ({ page }) => {
+  await boot(page, 'below');
+  await page.evaluate(() => { document.body.classList.add('tw-vs-green', 'tw-menu-bold'); });
+  for (const [, on, c] of await colours(page)) if (!on) expect(c).toBe(GREEN_DARK);
+  await page.evaluate(() => toggleDarkReader());
+  for (const [, on, c] of await colours(page)) if (!on) expect(c).toBe(GREEN_LIGHT);
+});
+
+test('Green labels off by default', async ({ page }) => {
+  await boot(page, 'below');
+  for (const [, , c] of await colours(page)) { expect(c).not.toBe(GREEN_DARK); }
+});
