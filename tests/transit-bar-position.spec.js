@@ -41,14 +41,14 @@ async function openTweaksDlg(page) {
   await expect(page.locator('#dlgTweaks')).toBeVisible();
 }
 
-test('defaults to Below Transit Chart; Interface Tweaks shows the three options', async ({ page }) => {
+test('defaults to Below Transit Chart; Interface Tweaks shows the four options', async ({ page }) => {
   await setup(page);
   await expect(page.locator('#settingsPanel #selTransitBarPos')).toHaveCount(0);
   await openTweaksDlg(page);
   await expect(page.locator('#dlgTweaks #selTransitBarPos')).toBeVisible();
   await expect(page.locator('#selTransitBarPos')).toHaveValue('below');
   expect(await page.locator('#selTransitBarPos option').allTextContents())
-    .toEqual(['Above Transit Chart', 'Below Transit Chart', 'Below Dasha Periods Chart']);
+    .toEqual(['Above Transit Chart', 'Below Transit Chart', 'Below Dasha Periods Chart', 'Floating (movable)']);
   await page.evaluate(() => { document.getElementById('dlgTweaks').close(); closeSettings(); });
   await showTransits(page);
   const r = await rects(page);
