@@ -12,11 +12,11 @@ The knowledge space:
 The the starting place of the code - this is an API that provides the basic astronomical / astrological calls necessary in jyotish astrology to build birth charts.
  - https://github.com/rsaisankalp/vedic-jyotish-api
 
-project is being constructed at remote LAN server "ssh mooncaptain@jyotish".
+project is being constructed at remote LAN server "ssh devadmin@jyotish".
 
 currently I run it from a systemd service -> /etc/systemd/system/jyotish.service;
 
-For a summary background read the help files on the dev server at /home/mooncaptain/jyotish-chart-saas/static/*.MD
+For a summary background read the help files on the dev server at /home/devadmin/jyotish-chart-saas/static/*.MD
 
 Current state of the software: It isn't a fully fleshed jyotish application. The main focus is on Muhurta searching.
 
